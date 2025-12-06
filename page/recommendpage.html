@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gợi ý Nơi Ở</title>
+    <link rel="stylesheet" href="../css/recommendpage.css">
+    <link rel="stylesheet" href="../css/navbar.css">
+
+</head>
+<body>
+    <div class="features" id="suggestions">
+        <!-- Navigation Bar (loaded from component) -->
+    <div id="navbar-root"></div>
+        <h1 class="page-title">🏨 Gợi ý Nơi Ở Phù Hợp</h1>
+        <p class="page-description">
+            Nhập nhu cầu nơi ở, hệ thống sẽ gợi ý Top 5 địa điểm phù hợp nhất 
+            xung quanh thành phố điểm đến (dữ liệu từ Google Maps).
+        </p>
+
+        <!-- Success Message -->
+        <div id="success-message" class="success-message">
+            ✅ Đã nhận dữ liệu! Đang tìm kiếm Top 5 nơi ở...
+        </div>
+
+        <!-- Form nhập liệu -->
+        <div class="form-section">
+            <div class="form-group">
+                <label for="city">Thành phố Điểm đến</label>
+                <input type="text" id="city" placeholder="Ví dụ: Đà Nẵng" value="Đà Nẵng">
+            </div>
+
+            <div class="form-group">
+                <label for="group-size">Số người</label>
+                <input type="number" id="group-size" min="1" max="20" value="2">
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="price-min">Giá tối thiểu (VND)</label>
+                    <input type="number" id="price-min" value="300000" step="50000">
+                </div>
+                <div class="form-group">
+                    <label for="price-max">Giá tối đa (VND)</label>
+                    <input type="number" id="price-max" value="1500000" step="50000">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Loại hình nơi ở</label>
+                <div class="checkbox-group">
+                    <label><input type="checkbox" class="type-checkbox" value="hotel" checked> Hotel</label>
+                    <label><input type="checkbox" class="type-checkbox" value="homestay" checked> Homestay</label>
+                    <label><input type="checkbox" class="type-checkbox" value="hostel"> Hostel</label>
+                    <label><input type="checkbox" class="type-checkbox" value="apartment"> Apartment</label>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="rating">Rating tối thiểu: <span id="rating-value">7.5</span></label>
+                    <input type="range" id="rating" min="0" max="10" step="0.5" value="7.5">
+                </div>
+                <div class="form-group">
+                    <label for="radius">Bán kính (km): <span id="radius-value">5</span></label>
+                    <input type="range" id="radius" min="1" max="20" step="1" value="5">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Tiện ích BẮT BUỘC</label>
+                <div class="checkbox-group">
+                    <label><input type="checkbox" class="amenity-required" value="wifi" checked> WiFi</label>
+                    <label><input type="checkbox" class="amenity-required" value="breakfast"> Breakfast</label>
+                    <label><input type="checkbox" class="amenity-required" value="pool"> Pool</label>
+                    <label><input type="checkbox" class="amenity-required" value="parking"> Parking</label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Tiện ích ƯU TIÊN</label>
+                <div class="checkbox-group">
+                    <label><input type="checkbox" class="amenity-preferred" value="wifi"> WiFi</label>
+                    <label><input type="checkbox" class="amenity-preferred" value="breakfast" checked> Breakfast</label>
+                    <label><input type="checkbox" class="amenity-preferred" value="pool"> Pool</label>
+                    <label><input type="checkbox" class="amenity-preferred" value="parking"> Parking</label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="priority">Ưu tiên xếp hạng</label>
+                <select id="priority">
+                    <option value="balanced">Cân bằng (giá, rating, tiện ích, khoảng cách)</option>
+                    <option value="cheap">Ưu tiên giá rẻ</option>
+                    <option value="near_center">Ưu tiên gần trung tâm</option>
+                    <option value="amenities">Ưu tiên tiện ích</option>
+                </select>
+            </div>
+
+            <button class="submit-btn" onclick="submitSearch()">🔍 Gợi ý Top 5 nơi ở</button>
+        </div>
+
+        <!-- Kết quả Demo -->
+        <div id="results-container">
+            <h2>🔥 Kết quả tìm kiếm (Demo)</h2>
+            <div id="results-list"></div>
+        </div>
+    </div>
+
+    <script>
+        // Cập nhật giá trị slider
+        document.getElementById('rating').addEventListener('input', (e) => {
+            document.getElementById('rating-value').textContent = e.target.value;
+        });
+        
+        document.getElementById('radius').addEventListener('input', (e) => {
+            document.getElementById('radius-value').textContent = e.target.value;
+        });
+
+        // Hàm submit
+        function submitSearch() {
+            // Thu thập loại hình nơi ở
+            const types = [];
+            document.querySelectorAll('.type-checkbox:checked').forEach(cb => {
+                types.push(cb.value);
+            });
+
+            // Thu thập tiện ích bắt buộc
+            const amenitiesRequired = [];
+            document.querySelectorAll('.amenity-required:checked').forEach(cb => {
+                amenitiesRequired.push(cb.value);
+            });
+
+            // Thu thập tiện ích ưu tiên
+            const amenitiesPreferred = [];
+            document.querySelectorAll('.amenity-preferred:checked').forEach(cb => {
+                amenitiesPreferred.push(cb.value);
+            });
+
+            // Thu thập tất cả dữ liệu
+            const data = {
+                city: document.getElementById('city').value,
+                group_size: parseInt(document.getElementById('group-size').value),
+                price_min: parseInt(document.getElementById('price-min').value),
+                price_max: parseInt(document.getElementById('price-max').value),
+                types: types,
+                rating_min: parseFloat(document.getElementById('rating').value),
+                radius_km: parseFloat(document.getElementById('radius').value),
+                amenities_required: amenitiesRequired,
+                amenities_preferred: amenitiesPreferred,
+                priority: document.getElementById('priority').value
+            };
+
+            // Log ra console để debug
+            console.log('Form Data:', data);
+
+            // Hiển thị thông báo thành công
+            const successMsg = document.getElementById('success-message');
+            successMsg.classList.add('show');
+            setTimeout(() => successMsg.classList.remove('show'), 3000);
+
+            // Hiển thị kết quả demo
+            showDemoResults(data);
+
+            // Nếu chạy trong Streamlit, gửi dữ liệu về backend
+            if (window.parent !== window) {
+                window.parent.postMessage({
+                    type: 'streamlit:setComponentValue',
+                    value: data
+                }, '*');
+            }
+        }
+
+        // Hàm hiển thị kết quả demo (để test local)
+        function showDemoResults(data) {
+            const resultsContainer = document.getElementById('results-container');
+            const resultsList = document.getElementById('results-list');
+            
+            // Tạo kết quả demo
+            resultsList.innerHTML = `
+                <div class="result-item">
+                    <h3>📍 Thông tin tìm kiếm</h3>
+                    <p><strong>Thành phố:</strong> ${data.city}</p>
+                    <p><strong>Số người:</strong> ${data.group_size}</p>
+                    <p><strong>Khoảng giá:</strong> ${data.price_min.toLocaleString()} - ${data.price_max.toLocaleString()} VND</p>
+                    <p><strong>Loại hình:</strong> ${data.types.join(', ')}</p>
+                    <p><strong>Rating tối thiểu:</strong> ${data.rating_min}/10</p>
+                    <p><strong>Bán kính:</strong> ${data.radius_km} km</p>
+                    <p><strong>Tiện ích bắt buộc:</strong> ${data.amenities_required.join(', ') || 'Không có'}</p>
+                    <p><strong>Tiện ích ưu tiên:</strong> ${data.amenities_preferred.join(', ') || 'Không có'}</p>
+                    <p><strong>Ưu tiên:</strong> ${data.priority}</p>
+                </div>
+                
+                <div class="result-item">
+                    <h3>ℹ️ Lưu ý</h3>
+                    <p>Đây là chế độ demo để xem giao diện. Kết quả thực tế sẽ được hiển thị khi chạy với Streamlit backend.</p>
+                </div>
+            `;
+            
+            resultsContainer.classList.add('show');
+        }
+    </script>
+    <script>
+        // Load navbar component into #navbar-root
+        (function(){
+            fetch('../components/navbar.html')
+                .then(function(r){ return r.text(); })
+                .then(function(html){ document.getElementById('navbar-root').innerHTML = html; })
+                .catch(function(){ console.warn('Không thể load navbar component'); });
+        })();
+    </script>
+</body>
+</html>
